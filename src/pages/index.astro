@@ -1,16 +1,433 @@
 ---
-
+// Teleprompter App
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+<html lang='en'>
+  <head>
+    <meta charset='utf-8' />
+    <link rel='icon' type='image/svg+xml' href='/favicon.svg' />
+    <meta name='viewport' content='width=device-width' />
+    <meta name='generator' content={Astro.generator} />
+    <title>Teleprompter App</title>
+  </head>
+  <body>
+    <div id='app'>
+      <!-- Configuration Panel -->
+      <div id='config-panel' class='config-panel'>
+        <h2>Teleprompter Settings</h2>
+
+        <div class='setting-group'>
+          <label for='text-input'>Text to display:</label>
+          <textarea id='text-input' placeholder='Enter your script here...'
+            >Welcome to the Teleprompter App! This is a sample text that will
+            scroll automatically. You can customize the speed, font size, and
+            enable mirror mode for professional reading.</textarea
+          >
+        </div>
+
+        <div class='setting-group'>
+          <label for='font-size'>Font Size:</label>
+          <input type='range' id='font-size' min='16' max='72' value='24' />
+          <span id='font-size-value'>24px</span>
+        </div>
+
+        <div class='setting-group'>
+          <label for='scroll-speed'>Scroll Speed:</label>
+          <input type='range' id='scroll-speed' min='1' max='10' value='3' />
+          <span id='scroll-speed-value'>3</span>
+        </div>
+
+        <div class='setting-group'>
+          <label>
+            <input type='checkbox' id='mirror-mode' /> Mirror Mode
+          </label>
+        </div>
+
+        <div class='setting-group'>
+          <label>
+            <input type='checkbox' id='auto-scroll' /> Auto Scroll
+          </label>
+        </div>
+
+        <div class='controls'>
+          <button id='start-read'>Start Reading</button>
+          <button id='reset-scroll'>Reset</button>
+        </div>
+      </div>
+
+      <!-- Reading Display -->
+      <div id='reading-display' class='reading-display hidden'>
+        <div id='text-content' class='text-content'></div>
+        <div class='reading-controls'>
+          <button id='play-pause'>⏯️</button>
+          <button id='back-to-config'>⚙️</button>
+        </div>
+      </div>
+    </div>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Arial', sans-serif;
+        background: #1a1a1a;
+        color: #ffffff;
+        overflow: hidden;
+      }
+
+      .config-panel {
+        padding: 2rem;
+        max-width: 600px;
+        margin: 2rem auto;
+        background: #2a2a2a;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .config-panel h2 {
+        text-align: center;
+        margin-bottom: 2rem;
+        color: #4caf50;
+      }
+
+      .setting-group {
+        margin-bottom: 1.5rem;
+      }
+
+      .setting-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: bold;
+      }
+
+      textarea {
+        width: 100%;
+        height: 120px;
+        padding: 0.75rem;
+        background: #333;
+        border: 1px solid #555;
+        border-radius: 5px;
+        color: #fff;
+        font-size: 14px;
+        resize: vertical;
+      }
+
+      input[type='range'] {
+        width: 70%;
+        margin-right: 1rem;
+      }
+
+      input[type='checkbox'] {
+        margin-right: 0.5rem;
+      }
+
+      .controls {
+        text-align: center;
+        margin-top: 2rem;
+      }
+
+      button {
+        background: #4caf50;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        margin: 0 0.5rem;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background 0.3s;
+      }
+
+      button:hover {
+        background: #45a049;
+      }
+
+      button:active {
+        background: #3d8b40;
+      }
+
+      .reading-display {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: #000;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        flex-direction: column;
+        padding: 2rem 0;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+
+      .reading-display.mirror {
+        transform: scaleX(-1);
+      }
+
+      .text-content {
+        width: 90%;
+        max-width: 1000px;
+        margin: 0 auto;
+        text-align: center;
+        line-height: 1.4;
+        font-weight: 300;
+        transition: transform 0.1s linear;
+        padding: 2rem;
+        box-sizing: border-box;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+      }
+
+      .reading-controls {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 1rem;
+        opacity: 0.7;
+        transition: opacity 0.3s;
+      }
+
+      .reading-controls:hover {
+        opacity: 1;
+      }
+
+      .reading-controls button {
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        padding: 0.5rem 1rem;
+        border-radius: 25px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Responsive design */
+      @media (max-width: 768px) {
+        .config-panel {
+          margin: 1rem;
+          padding: 1.5rem;
+        }
+
+        .text-content {
+          width: 95%;
+          padding: 0 1rem;
+        }
+      }
+    </style>
+
+    <script is:inline>
+      class TeleprompterApp {
+        constructor() {
+          this.isReading = false;
+          this.isScrolling = false;
+          this.scrollPosition = 0;
+          this.scrollSpeed = 3;
+          this.fontSize = 24;
+          this.mirrorMode = false;
+          this.autoScroll = false;
+
+          this.configPanel = null;
+          this.readingDisplay = null;
+          this.textContent = null;
+          this.textInput = null;
+          this.fontSizeSlider = null;
+          this.fontSizeValue = null;
+          this.scrollSpeedSlider = null;
+          this.scrollSpeedValue = null;
+          this.mirrorModeCheckbox = null;
+          this.autoScrollCheckbox = null;
+          this.startReadButton = null;
+          this.playPauseButton = null;
+          this.backToConfigButton = null;
+          this.resetScrollButton = null;
+
+          this.initializeElements();
+          this.bindEvents();
+          this.updateSettings();
+        }
+
+        initializeElements() {
+          this.configPanel = document.getElementById('config-panel');
+          this.readingDisplay = document.getElementById('reading-display');
+          this.textContent = document.getElementById('text-content');
+          this.textInput = document.getElementById('text-input');
+
+          this.fontSizeSlider = document.getElementById('font-size');
+          this.fontSizeValue = document.getElementById('font-size-value');
+          this.scrollSpeedSlider = document.getElementById('scroll-speed');
+          this.scrollSpeedValue = document.getElementById('scroll-speed-value');
+          this.mirrorModeCheckbox = document.getElementById('mirror-mode');
+          this.autoScrollCheckbox = document.getElementById('auto-scroll');
+
+          this.startReadButton = document.getElementById('start-read');
+          this.playPauseButton = document.getElementById('play-pause');
+          this.backToConfigButton = document.getElementById('back-to-config');
+          this.resetScrollButton = document.getElementById('reset-scroll');
+        }
+
+        bindEvents() {
+          this.fontSizeSlider.addEventListener('input', () =>
+            this.updateFontSize()
+          );
+          this.scrollSpeedSlider.addEventListener('input', () =>
+            this.updateScrollSpeed()
+          );
+          this.mirrorModeCheckbox.addEventListener('change', () =>
+            this.updateMirrorMode()
+          );
+          this.autoScrollCheckbox.addEventListener('change', () =>
+            this.updateAutoScroll()
+          );
+
+          this.startReadButton.addEventListener('click', () =>
+            this.startReading()
+          );
+          this.playPauseButton.addEventListener('click', () =>
+            this.toggleScrolling()
+          );
+          this.backToConfigButton.addEventListener('click', () =>
+            this.backToConfig()
+          );
+          this.resetScrollButton.addEventListener('click', () =>
+            this.resetScroll()
+          );
+
+          // Keyboard shortcuts
+          document.addEventListener('keydown', (e) => this.handleKeyPress(e));
+        }
+
+        updateSettings() {
+          this.updateFontSize();
+          this.updateScrollSpeed();
+          this.updateMirrorMode();
+          this.updateAutoScroll();
+        }
+
+        updateFontSize() {
+          this.fontSize = parseInt(this.fontSizeSlider.value);
+          this.fontSizeValue.textContent = this.fontSize + 'px';
+          this.textContent.style.fontSize = this.fontSize + 'px';
+        }
+
+        updateScrollSpeed() {
+          this.scrollSpeed = parseInt(this.scrollSpeedSlider.value);
+          this.scrollSpeedValue.textContent = this.scrollSpeed;
+        }
+
+        updateMirrorMode() {
+          this.mirrorMode = this.mirrorModeCheckbox.checked;
+          if (this.mirrorMode) {
+            this.readingDisplay.classList.add('mirror');
+          } else {
+            this.readingDisplay.classList.remove('mirror');
+          }
+        }
+
+        updateAutoScroll() {
+          this.autoScroll = this.autoScrollCheckbox.checked;
+        }
+
+        startReading() {
+          this.textContent.textContent = this.textInput.value;
+          this.configPanel.classList.add('hidden');
+          this.readingDisplay.classList.remove('hidden');
+          this.isReading = true;
+          this.scrollPosition = 0;
+          // Posicionar el texto para que comience desde abajo de la pantalla
+          this.textContent.style.transform = 'translateY(80vh)';
+
+          if (this.autoScroll) {
+            this.startScrolling();
+          }
+        }
+
+        startScrolling() {
+          if (this.isScrolling) return;
+
+          this.isScrolling = true;
+          this.playPauseButton.textContent = '⏸️';
+
+          const scroll = () => {
+            if (!this.isScrolling || !this.isReading) return;
+
+            // Ajustar la velocidad basada en el tamaño de fuente para mejor control
+            const speedMultiplier = this.fontSize / 24; // 24px es el tamaño base
+            this.scrollPosition += this.scrollSpeed * 0.3 * speedMultiplier;
+            this.textContent.style.transform = `translateY(${80 - this.scrollPosition / 8}vh)`;
+
+            requestAnimationFrame(scroll);
+          };
+
+          requestAnimationFrame(scroll);
+        }
+
+        stopScrolling() {
+          this.isScrolling = false;
+          this.playPauseButton.textContent = '▶️';
+        }
+
+        toggleScrolling() {
+          if (this.isScrolling) {
+            this.stopScrolling();
+          } else {
+            this.startScrolling();
+          }
+        }
+
+        resetScroll() {
+          this.scrollPosition = 0;
+          this.textContent.style.transform = 'translateY(80vh)';
+          this.stopScrolling();
+        }
+
+        backToConfig() {
+          this.isReading = false;
+          this.stopScrolling();
+          this.readingDisplay.classList.add('hidden');
+          this.configPanel.classList.remove('hidden');
+        }
+
+        handleKeyPress(e) {
+          if (!this.isReading) return;
+
+          switch (e.code) {
+            case 'Space':
+              e.preventDefault();
+              this.toggleScrolling();
+              break;
+            case 'Escape':
+              this.backToConfig();
+              break;
+            case 'KeyR':
+              this.resetScroll();
+              break;
+            case 'ArrowUp':
+              e.preventDefault();
+              this.scrollPosition -= 15;
+              this.textContent.style.transform = `translateY(${80 - this.scrollPosition / 8}vh)`;
+              break;
+            case 'ArrowDown':
+              e.preventDefault();
+              this.scrollPosition += 15;
+              this.textContent.style.transform = `translateY(${80 - this.scrollPosition / 8}vh)`;
+              break;
+          }
+        }
+      }
+
+      // Initialize the app when DOM is loaded
+      document.addEventListener('DOMContentLoaded', () => {
+        new TeleprompterApp();
+      });
+    </script>
+  </body>
 </html>
