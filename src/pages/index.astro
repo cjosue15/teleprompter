@@ -60,6 +60,7 @@
         <div id='text-content' class='text-content'></div>
         <div class='reading-controls'>
           <button id='play-pause'>⏯️</button>
+          <button id='fullscreen-btn' title='Toggle Fullscreen'>⛶</button>
           <button id='back-to-config'>⚙️</button>
         </div>
       </div>
@@ -158,10 +159,10 @@
         height: 100vh;
         background: #000;
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: center;
         flex-direction: column;
-        padding: 2rem 0;
+        padding: 0;
         box-sizing: border-box;
         overflow: hidden;
       }
@@ -172,16 +173,20 @@
 
       .text-content {
         width: 90%;
-        max-width: 1000px;
-        margin: 0 auto;
+        max-width: 1200px;
         text-align: center;
-        line-height: 1.4;
+        line-height: 1.5;
         font-weight: 300;
         transition: transform 0.1s linear;
         padding: 2rem;
         box-sizing: border-box;
         overflow-wrap: break-word;
         word-wrap: break-word;
+        white-space: pre-wrap;
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform-origin: top center;
       }
 
       .reading-controls {
@@ -204,6 +209,15 @@
         border: 1px solid rgba(255, 255, 255, 0.3);
         padding: 0.5rem 1rem;
         border-radius: 25px;
+        font-size: 18px;
+        min-width: 50px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .reading-controls button:hover {
+        background: rgba(255, 255, 255, 0.35);
+        transform: scale(1.05);
       }
 
       .hidden {
@@ -247,6 +261,7 @@
           this.autoScrollCheckbox = null;
           this.startReadButton = null;
           this.playPauseButton = null;
+          this.fullscreenButton = null;
           this.backToConfigButton = null;
           this.resetScrollButton = null;
 
@@ -270,6 +285,7 @@
 
           this.startReadButton = document.getElementById('start-read');
           this.playPauseButton = document.getElementById('play-pause');
+          this.fullscreenButton = document.getElementById('fullscreen-btn');
           this.backToConfigButton = document.getElementById('back-to-config');
           this.resetScrollButton = document.getElementById('reset-scroll');
         }
@@ -293,6 +309,9 @@
           );
           this.playPauseButton.addEventListener('click', () =>
             this.toggleScrolling()
+          );
+          this.fullscreenButton.addEventListener('click', () =>
+            this.toggleFullscreen()
           );
           this.backToConfigButton.addEventListener('click', () =>
             this.backToConfig()
@@ -343,7 +362,9 @@
           this.isReading = true;
           this.scrollPosition = 0;
           // Posicionar el texto para que comience desde abajo de la pantalla
-          this.textContent.style.transform = 'translateY(80vh)';
+          // Usamos translateX para centrar y translateY para posicionar verticalmente
+          this.textContent.style.transform =
+            'translateX(-50%) translateY(100vh)';
 
           if (this.autoScroll) {
             this.startScrolling();
@@ -362,7 +383,8 @@
             // Ajustar la velocidad basada en el tamaño de fuente para mejor control
             const speedMultiplier = this.fontSize / 24; // 24px es el tamaño base
             this.scrollPosition += this.scrollSpeed * 0.3 * speedMultiplier;
-            this.textContent.style.transform = `translateY(${80 - this.scrollPosition / 8}vh)`;
+            // Mantener centrado horizontalmente mientras scrolleamos verticalmente
+            this.textContent.style.transform = `translateX(-50%) translateY(${100 - this.scrollPosition / 10}vh)`;
 
             requestAnimationFrame(scroll);
           };
@@ -385,7 +407,8 @@
 
         resetScroll() {
           this.scrollPosition = 0;
-          this.textContent.style.transform = 'translateY(80vh)';
+          this.textContent.style.transform =
+            'translateX(-50%) translateY(100vh)';
           this.stopScrolling();
         }
 
@@ -394,6 +417,31 @@
           this.stopScrolling();
           this.readingDisplay.classList.add('hidden');
           this.configPanel.classList.remove('hidden');
+        }
+
+        toggleFullscreen() {
+          if (!document.fullscreenElement) {
+            // Enter fullscreen
+            const elem = this.readingDisplay;
+            if (elem.requestFullscreen) {
+              elem.requestFullscreen();
+            } else if (elem.webkitRequestFullscreen) {
+              elem.webkitRequestFullscreen(); // Safari
+            } else if (elem.msRequestFullscreen) {
+              elem.msRequestFullscreen(); // IE11
+            }
+            this.fullscreenButton.textContent = '⛶';
+          } else {
+            // Exit fullscreen
+            if (document.exitFullscreen) {
+              document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen(); // Safari
+            } else if (document.msExitFullscreen) {
+              document.msExitFullscreen(); // IE11
+            }
+            this.fullscreenButton.textContent = '⛶';
+          }
         }
 
         handleKeyPress(e) {
@@ -410,15 +458,19 @@
             case 'KeyR':
               this.resetScroll();
               break;
+            case 'KeyF':
+              e.preventDefault();
+              this.toggleFullscreen();
+              break;
             case 'ArrowUp':
               e.preventDefault();
-              this.scrollPosition -= 15;
-              this.textContent.style.transform = `translateY(${80 - this.scrollPosition / 8}vh)`;
+              this.scrollPosition -= 20;
+              this.textContent.style.transform = `translateX(-50%) translateY(${100 - this.scrollPosition / 10}vh)`;
               break;
             case 'ArrowDown':
               e.preventDefault();
-              this.scrollPosition += 15;
-              this.textContent.style.transform = `translateY(${80 - this.scrollPosition / 8}vh)`;
+              this.scrollPosition += 20;
+              this.textContent.style.transform = `translateX(-50%) translateY(${100 - this.scrollPosition / 10}vh)`;
               break;
           }
         }
