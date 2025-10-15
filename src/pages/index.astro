@@ -6,7 +6,15 @@
   <head>
     <meta charset='utf-8' />
     <link rel='icon' type='image/svg+xml' href='/favicon.svg' />
-    <meta name='viewport' content='width=device-width' />
+    <meta
+      name='viewport'
+      content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+    />
+    <meta name='apple-mobile-web-app-capable' content='yes' />
+    <meta
+      name='apple-mobile-web-app-status-bar-style'
+      content='black-translucent'
+    />
     <meta name='generator' content={Astro.generator} />
     <title>Teleprompter App</title>
   </head>
@@ -169,6 +177,28 @@
 
       .reading-display.mirror {
         transform: scaleX(-1);
+      }
+
+      /* iOS Fullscreen Styles */
+      .reading-display.ios-fullscreen {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        height: -webkit-fill-available !important;
+        z-index: 999999 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .reading-display.ios-fullscreen .text-content {
+        height: 100vh;
+        height: -webkit-fill-available;
+      }
+
+      .reading-display.ios-fullscreen .reading-controls {
+        bottom: env(safe-area-inset-bottom, 20px);
       }
 
       .text-content {
@@ -420,27 +450,82 @@
         }
 
         toggleFullscreen() {
-          if (!document.fullscreenElement) {
-            // Enter fullscreen
-            const elem = this.readingDisplay;
-            if (elem.requestFullscreen) {
-              elem.requestFullscreen();
-            } else if (elem.webkitRequestFullscreen) {
-              elem.webkitRequestFullscreen(); // Safari
-            } else if (elem.msRequestFullscreen) {
-              elem.msRequestFullscreen(); // IE11
-            }
-            this.fullscreenButton.textContent = '⛶';
+          // Detectar si estamos en iOS
+          const isIOS =
+            /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.userAgent.includes('Mac') && 'ontouchend' in document);
+
+          if (isIOS) {
+            // Para iOS, usar pseudo-fullscreen con CSS
+            this.toggleIOSFullscreen();
           } else {
-            // Exit fullscreen
-            if (document.exitFullscreen) {
-              document.exitFullscreen();
-            } else if (document.webkitExitFullscreen) {
-              document.webkitExitFullscreen(); // Safari
-            } else if (document.msExitFullscreen) {
-              document.msExitFullscreen(); // IE11
+            // Para otros navegadores, usar la API estándar
+            if (
+              !document.fullscreenElement &&
+              !document.webkitFullscreenElement
+            ) {
+              // Enter fullscreen
+              const elem = this.readingDisplay;
+              if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch((err) => {
+                  console.log('Error attempting to enable fullscreen:', err);
+                });
+              } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen(); // Safari desktop
+              } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen(); // IE11
+              }
+            } else {
+              // Exit fullscreen
+              if (document.exitFullscreen) {
+                document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+              } else if (document.msExitFullscreen) {
+                document.msExitFullscreen();
+              }
             }
+          }
+        }
+
+        toggleIOSFullscreen() {
+          const elem = this.readingDisplay;
+
+          if (!elem.classList.contains('ios-fullscreen')) {
+            // Enter pseudo-fullscreen
+            elem.classList.add('ios-fullscreen');
+            this.fullscreenButton.textContent = '✕';
+
+            // Hide address bar by scrolling
+            window.scrollTo(0, 1);
+
+            // Lock orientation to landscape if possible
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch((err) => {
+                console.log('Orientation lock not supported:', err);
+              });
+            }
+
+            // Prevent body scrolling
+            document.body.style.overflow = 'hidden';
+            document.body.style.position = 'fixed';
+            document.body.style.width = '100%';
+            document.body.style.height = '100%';
+          } else {
+            // Exit pseudo-fullscreen
+            elem.classList.remove('ios-fullscreen');
             this.fullscreenButton.textContent = '⛶';
+
+            // Unlock orientation
+            if (screen.orientation && screen.orientation.unlock) {
+              screen.orientation.unlock();
+            }
+
+            // Restore body scrolling
+            document.body.style.overflow = '';
+            document.body.style.position = '';
+            document.body.style.width = '';
+            document.body.style.height = '';
           }
         }
 
